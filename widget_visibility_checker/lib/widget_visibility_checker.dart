@@ -34,6 +34,7 @@ class WidgetVisibilityChecker extends StatefulWidget {
   final Axis childScrollDirection;
   final Color? offScreenColor;
   final bool ignorePointer = true;
+
   /// Enable it to detect scroll events initiated by the scrollbar thumb when dragged by the user.
   /// Enabling This, slightly decrease performance
   final bool enableAdvancedScrollDetectionMethod;
@@ -45,7 +46,7 @@ class WidgetVisibilityChecker extends StatefulWidget {
 
   static WidgetVisibilityCheckerState watch(BuildContext context) {
     final WidgetVisibilityCheckerState? state =
-    context.findAncestorStateOfType<WidgetVisibilityCheckerState>();
+        context.findAncestorStateOfType<WidgetVisibilityCheckerState>();
     if (state == null) {
       throw Exception(
           "Unable to find WidgetVisibilityChecker in the widget tree.");
@@ -60,7 +61,7 @@ class WidgetVisibilityChecker extends StatefulWidget {
       throw Exception("BuildContext is not available.");
     }
     final WidgetVisibilityCheckerState? state =
-    context.findAncestorStateOfType<WidgetVisibilityCheckerState>();
+        context.findAncestorStateOfType<WidgetVisibilityCheckerState>();
     if (state == null) {
       throw Exception(
           "Unable to find WidgetVisibilityChecker in the widget tree.");
@@ -76,7 +77,7 @@ class WidgetVisibilityChecker extends StatefulWidget {
       return false;
     }
     final WidgetVisibilityCheckerState? state =
-    context.findAncestorStateOfType<WidgetVisibilityCheckerState>();
+        context.findAncestorStateOfType<WidgetVisibilityCheckerState>();
     if (state == null) {
       throw Exception(
           "Unable to find WidgetVisibilityChecker in the widget tree.");
@@ -87,7 +88,7 @@ class WidgetVisibilityChecker extends StatefulWidget {
 
   static void unwatch(BuildContext context, bool alsoRemoveKeyFromCollection) {
     final WidgetVisibilityCheckerState? state =
-    context.findAncestorStateOfType<WidgetVisibilityCheckerState>();
+        context.findAncestorStateOfType<WidgetVisibilityCheckerState>();
     if (state == null) {
       throw Exception(
           "Unable to find WidgetVisibilityChecker in the widget tree.");
@@ -95,10 +96,9 @@ class WidgetVisibilityChecker extends StatefulWidget {
     state.removeContext(context, alsoRemoveKeyFromCollection);
   }
 
-  static void unwatchAll(BuildContext context,
-      bool alsoRemoveKeyFromCollection) {
+  static void unwatchAll(BuildContext context, bool alsoRemoveKeyFromCollection) {
     final WidgetVisibilityCheckerState? state =
-    context.findAncestorStateOfType<WidgetVisibilityCheckerState>();
+        context.findAncestorStateOfType<WidgetVisibilityCheckerState>();
     if (state == null) {
       throw Exception(
           "Unable to find WidgetVisibilityChecker in the widget tree.");
@@ -110,8 +110,7 @@ class WidgetVisibilityChecker extends StatefulWidget {
 class WidgetVisibilityCheckerState extends State<WidgetVisibilityChecker> {
   final Debounce throttle = Debounce();
   final Map<BuildContext, List<ScrollableState>> scrollablePerSubject = {};
-  final List<BuildContext> contextList =
-  List<BuildContext>.empty(growable: true);
+  final List<BuildContext> contextList = List<BuildContext>.empty(growable: true);
 
   ScrollDirection currentScrollDirection = ScrollDirection
       .reverse; //content goes up//scroll goes down//vertical-position increases
@@ -127,11 +126,11 @@ class WidgetVisibilityCheckerState extends State<WidgetVisibilityChecker> {
 
     //put it in the cache if isn't already
     scrollablePerSubject.putIfAbsent(subjectContext,
-            () => findAncestorScrollableList(subjectContext, context));
+        () => findAncestorScrollableList(subjectContext, context));
   }
 
-  void removeContext(BuildContext subjectContext,
-      bool alsoRemoveKeyFromCollection) {
+  void removeContext(
+      BuildContext subjectContext, bool alsoRemoveKeyFromCollection) {
     if (!contextList.contains(subjectContext)) return;
     contextList.remove(subjectContext);
 
@@ -156,8 +155,8 @@ class WidgetVisibilityCheckerState extends State<WidgetVisibilityChecker> {
     return inspectionKey == key;
   }
 
-  bool isAncestorOf(BuildContext potentialAncestorContext,
-      BuildContext childContext) {
+  bool isAncestorOf(
+      BuildContext potentialAncestorContext, BuildContext childContext) {
     BuildContext? currentContext = childContext;
 
     while (currentContext != null) {
@@ -165,23 +164,23 @@ class WidgetVisibilityCheckerState extends State<WidgetVisibilityChecker> {
         return true;
       }
       // Move up the widget tree
-      currentContext = currentContext
-          .findAncestorStateOfType<WidgetVisibilityCheckerState>()
-          ?.context;
+      currentContext =
+          currentContext.findAncestorStateOfType<WidgetVisibilityCheckerState>()
+              ?.context;
     }
     // potentialAncestorContext is not found in the ancestor chain
     return false;
   }
 
-  List<ScrollableState> findAncestorScrollableList(BuildContext? subjectContext,
-      BuildContext rootContext) {
+  List<ScrollableState> findAncestorScrollableList(
+      BuildContext? subjectContext, BuildContext rootContext) {
     List<ScrollableState> scrollableList = [];
 
     void process(BuildContext? currentContext) {
       if (currentContext == null) return;
 
       final scrollableState =
-      currentContext.findAncestorStateOfType<ScrollableState>();
+          currentContext.findAncestorStateOfType<ScrollableState>();
 
       if (scrollableState == null) return;
 
@@ -227,10 +226,14 @@ class WidgetVisibilityCheckerState extends State<WidgetVisibilityChecker> {
           return;
         }
         final Map<VisibilityKey, List<Map<String, dynamic>>>
-        scrollableListPerSubjectId = {};
+            scrollableListPerSubjectId = {};
 
+        // IMPORTANT: We `await` inside this loop. Iterate over a snapshot to
+        // prevent ConcurrentModificationError if contextList is mutated while
+        // we're suspended (e.g. watch/unwatch/build).
+        final subjectsSnapshot = List<BuildContext>.from(contextList);
 
-        for (var subjectContext in contextList) {
+        for (final subjectContext in subjectsSnapshot) {
           await breakIntoNextEventLoop();
 
           RenderBox? subjectRenderBox = () {
@@ -244,130 +247,106 @@ class WidgetVisibilityCheckerState extends State<WidgetVisibilityChecker> {
           if (!subjectContext.mounted) {
             continue;
           }
-          if (subjectRenderBox == null ||
-              !subjectRenderBox.attached) {
+          if (subjectRenderBox == null || !subjectRenderBox.attached) {
             continue;
           }
 
-          scrollableListPerSubjectId[subjectContext.widget.key
-          as VisibilityKey] = List.empty(growable: true);
+          scrollableListPerSubjectId[subjectContext.widget.key as VisibilityKey] =
+              List.empty(growable: true);
 
           Rect intersectionRect = () {
             return subjectRenderBox.localToGlobal(Offset.zero,
-                ancestor: rootRenderBox) &
-            subjectRenderBox.size;
+                    ancestor: rootRenderBox) &
+                subjectRenderBox.size;
           }();
 
-          for (var currentScrollableState
-          in scrollablePerSubject[subjectContext]!) {
-            var index = scrollablePerSubject[subjectContext]!
-                .indexOf(currentScrollableState);
+          // Snapshot scrollables too; map/list can change while we're awaiting.
+          final scrollablesSnapshot = List<ScrollableState>.from(
+              scrollablePerSubject[subjectContext] ?? const <ScrollableState>[]);
 
-            var previousScrollableState = index > 0
-                ? scrollablePerSubject[subjectContext]![index - 1]
-                : null;
+          for (var index = 0; index < scrollablesSnapshot.length; index++) {
+            final currentScrollableState = scrollablesSnapshot[index];
+            final previousScrollableState =
+                index > 0 ? scrollablesSnapshot[index - 1] : null;
 
             final RenderBox? currentViewPortRenderBox = () {
               if (!currentScrollableState.context.mounted) {
                 return null;
               }
               return currentScrollableState.context.findRenderObject()
-              as RenderBox?;
+                  as RenderBox?;
             }();
 
             /// Precondition
             if (!subjectContext.mounted) {
               continue;
             }
-            if (currentViewPortRenderBox ==
-                null ||
-                !currentViewPortRenderBox.attached
-            ) {
+            if (currentViewPortRenderBox == null ||
+                !currentViewPortRenderBox.attached) {
               continue;
             }
 
             final currentViewPortRect = () {
-              return currentViewPortRenderBox.localToGlobal(
-                  Offset.zero,
-                  ancestor: rootRenderBox) &
-              currentViewPortRenderBox.size;
+              return currentViewPortRenderBox.localToGlobal(Offset.zero,
+                      ancestor: rootRenderBox) &
+                  currentViewPortRenderBox.size;
             }();
 
             var visibleAreaLengthInPreviousStage = () {
-              return (previousScrollableState ??
-                  currentScrollableState)
-                  .position
-                  .axis ==
+              return (previousScrollableState ?? currentScrollableState)
+                      .position
+                      .axis ==
                   Axis.vertical
                   ? intersectionRect.height
                   : intersectionRect.width;
             }();
 
             var viewPortMainLengthInThisStage = () {
-              return currentScrollableState.position.axis ==
-                  Axis.vertical
+              return currentScrollableState.position.axis == Axis.vertical
                   ? currentViewPortRect.height
                   : currentViewPortRect.width;
             }();
 
             var viewPortCrossLengthInThisStage = () {
-              return currentScrollableState.position.axis ==
-                  Axis.horizontal
+              return currentScrollableState.position.axis == Axis.horizontal
                   ? currentViewPortRect.height
                   : currentViewPortRect.width;
             }();
 
             bool isLtr = () {
-              return (Directionality.maybeOf(
-                  currentScrollableState.context) ??
-                  TextDirection.ltr) ==
+              return (Directionality.maybeOf(currentScrollableState.context) ??
+                      TextDirection.ltr) ==
                   TextDirection.ltr;
             }();
 
             scrollableListPerSubjectId[
-            subjectContext.widget.key as VisibilityKey]!
+                    subjectContext.widget.key as VisibilityKey]!
                 .add({
               "index": index,
-              'visibleAreaLengthInPreviousStage':
-              visibleAreaLengthInPreviousStage,
+              'visibleAreaLengthInPreviousStage': visibleAreaLengthInPreviousStage,
               "viewPortMainLengthInThisStage": viewPortMainLengthInThisStage,
-              "viewPortCrossLengthInThisStage":
-              viewPortCrossLengthInThisStage,
-              "viewPort.topCenter.dy": currentViewPortRect.topCenter
-                  .dy,
-              "viewPort.bottomCenter.dy": currentViewPortRect
-                  .bottomCenter
-                  .dy,
-              "viewPort.centerLeft.dx": currentViewPortRect.centerLeft
-                  .dx,
-              "viewPort.centerRight.dx": currentViewPortRect
-                  .centerRight
-                  .dx,
-              'intersection.topCenter.dy': intersectionRect.topCenter
-                  .dy,
-              'intersection.bottomCenter.dy':
-              intersectionRect.bottomCenter.dy,
-              'intersection.centerLeft.dx': intersectionRect
-                  .centerLeft
-                  .dx,
-              'intersection.centerRight.dx': intersectionRect
-                  .centerRight
-                  .dx,
+              "viewPortCrossLengthInThisStage": viewPortCrossLengthInThisStage,
+              "viewPort.topCenter.dy": currentViewPortRect.topCenter.dy,
+              "viewPort.bottomCenter.dy": currentViewPortRect.bottomCenter.dy,
+              "viewPort.centerLeft.dx": currentViewPortRect.centerLeft.dx,
+              "viewPort.centerRight.dx": currentViewPortRect.centerRight.dx,
+              'intersection.topCenter.dy': intersectionRect.topCenter.dy,
+              'intersection.bottomCenter.dy': intersectionRect.bottomCenter.dy,
+              'intersection.centerLeft.dx': intersectionRect.centerLeft.dx,
+              'intersection.centerRight.dx': intersectionRect.centerRight.dx,
               "isLtr": isLtr,
               "position.axis":
-              currentScrollableState.position.axis == Axis.vertical
-                  ? "Axis.vertical"
-                  : "Axis.horizontal",
+                  currentScrollableState.position.axis == Axis.vertical
+                      ? "Axis.vertical"
+                      : "Axis.horizontal",
               "size.height": currentViewPortRect.size.height,
               "size.width": currentViewPortRect.size.width,
             });
 
             /// post calculation
-            intersectionRect =
-                intersectionRect.intersect(currentViewPortRect);
+            intersectionRect = intersectionRect.intersect(currentViewPortRect);
           }
         }
-
 
         var newStates = computeMetricsAndVisibilityStates(
             scrollableListPerSubjectId,
@@ -378,11 +357,10 @@ class WidgetVisibilityCheckerState extends State<WidgetVisibilityChecker> {
 
         int currentMetricHash = newStates.keys
             .map((key) {
-          if (newStates[key]?["head"] == null) return '_';
-          var head = (newStates[key]?["head"]) as Map<String,
-              dynamic>?;
-          return json.encode(head);
-        })
+              if (newStates[key]?["head"] == null) return '_';
+              var head = (newStates[key]?["head"]) as Map<String, dynamic>?;
+              return json.encode(head);
+            })
             .join('#')
             .hashCode;
 
@@ -391,8 +369,7 @@ class WidgetVisibilityCheckerState extends State<WidgetVisibilityChecker> {
         if (currentMetricHash != previousMetricHash) {
           previousMetricHash = currentMetricHash;
 
-          widget.handler.applyAndNotify(
-              newStates, currentScrollDirection);
+          widget.handler.applyAndNotify(newStates, currentScrollDirection);
           if (widget.drawDebugOverlay) {
             if (mounted) {
               setState(() {}); // repaint debug overlay
@@ -408,7 +385,7 @@ class WidgetVisibilityCheckerState extends State<WidgetVisibilityChecker> {
 
     throttle.throttle(
       Duration(milliseconds: widget.defaultThrottleTime),
-          () async {
+      () async {
         await process();
         duringComputationPhase = false;
       },
@@ -430,20 +407,18 @@ class WidgetVisibilityCheckerState extends State<WidgetVisibilityChecker> {
   Widget build(BuildContext context /*root context*/) {
     var shouldDisplayClippedArea = widget.drawDebugOverlay &&
         ((widget.mainAxisStartingEdgeDeflateRatio +
-            widget.mainAxisEndingEdgeDeflateRatio) >
-            0.0 ||
+                    widget.mainAxisEndingEdgeDeflateRatio) >
+                0.0 ||
             (widget.crossAxisStartingEdgeDeflateRatio +
-                widget.crossAxisEndingEdgeDeflateRatio) >
+                    widget.crossAxisEndingEdgeDeflateRatio) >
                 0.0);
 
     contextList.removeWhere((it) => !it.mounted);
-    var validStateCollection = widget.handler.currentVisibilityStates.values
-        .where((it) => it != null)
-        .toList();
+    var validStateCollection =
+        widget.handler.currentVisibilityStates.values.where((it) => it != null).toList();
     if (inspectionKey != null) {
       validStateCollection = validStateCollection
-          .where((it) =>
-      it == widget.handler.visibilityStateByKey(inspectionKey!.id))
+          .where((it) => it == widget.handler.visibilityStateByKey(inspectionKey!.id))
           .toList();
     } else {
       validStateCollection = [];
@@ -471,19 +446,15 @@ class WidgetVisibilityCheckerState extends State<WidgetVisibilityChecker> {
       // main
       viewPortMainLength = head['viewPortMainLength'];
       subjectMainAxisStartViewPortEnd = head['subjectMainAxisStartViewPortEnd'];
-      subjectMainAxisStartViewPortStart =
-      head['subjectMainAxisStartViewPortStart'];
+      subjectMainAxisStartViewPortStart = head['subjectMainAxisStartViewPortStart'];
       subjectMainAxisEndViewPortStart = head['subjectMainAxisEndViewPortStart'];
       subjectMainAxisEndViewPortEnd = head['subjectMainAxisEndViewPortEnd'];
 
       //cross
       viewPortCrossLength = head['viewPortCrossLength'];
-      subjectCrossAxisStartViewPortEnd =
-      head['subjectCrossAxisStartViewPortEnd'];
-      subjectCrossAxisStartViewPortStart =
-      head['subjectCrossAxisStartViewPortStart'];
-      subjectCrossAxisEndViewPortStart =
-      head['subjectCrossAxisEndViewPortStart'];
+      subjectCrossAxisStartViewPortEnd = head['subjectCrossAxisStartViewPortEnd'];
+      subjectCrossAxisStartViewPortStart = head['subjectCrossAxisStartViewPortStart'];
+      subjectCrossAxisEndViewPortStart = head['subjectCrossAxisEndViewPortStart'];
       subjectCrossAxisEndViewPortEnd = head['subjectCrossAxisEndViewPortEnd'];
     }
 
@@ -503,7 +474,8 @@ class WidgetVisibilityCheckerState extends State<WidgetVisibilityChecker> {
             },
             child: NotificationListener<UserScrollNotification>(
               child: widget.child,
-              onNotification: (data) { // UserScroll
+              onNotification: (data) {
+                // UserScroll
                 // scroll change notification
                 currentScrollDirection = () {
                   if (data.direction != ScrollDirection.idle) {
@@ -521,7 +493,8 @@ class WidgetVisibilityCheckerState extends State<WidgetVisibilityChecker> {
               },
             ),
           ),
-          onNotification: (data) { // Size
+          onNotification: (data) {
+            // Size
             //any descendant size changed
             _triggerDelayedNotification(data);
             return true;
@@ -535,27 +508,25 @@ class WidgetVisibilityCheckerState extends State<WidgetVisibilityChecker> {
             context: context,
             rotate: false,
             subjectVerticalAxisEndViewPortEnd: subjectMainAxisEndViewPortEnd,
-            subjectVerticalAxisEndViewPortStart:
-            subjectMainAxisEndViewPortStart,
-            subjectVerticalAxisStartViewPortEnd:
-            subjectMainAxisStartViewPortEnd,
+            subjectVerticalAxisEndViewPortStart: subjectMainAxisEndViewPortStart,
+            subjectVerticalAxisStartViewPortEnd: subjectMainAxisStartViewPortEnd,
             subjectVerticalAxisStartViewPortStart:
-            subjectMainAxisStartViewPortStart,
+                subjectMainAxisStartViewPortStart,
             verticalStartPadding:
-            widget.mainAxisStartingEdgeDeflateRatio * viewPortMainLength,
+                widget.mainAxisStartingEdgeDeflateRatio * viewPortMainLength,
             verticalEndPadding:
-            widget.mainAxisEndingEdgeDeflateRatio * viewPortMainLength,
+                widget.mainAxisEndingEdgeDeflateRatio * viewPortMainLength,
             subjectHorizontalAxisEndViewPortEnd: subjectCrossAxisEndViewPortEnd,
             subjectHorizontalAxisEndViewPortStart:
-            subjectCrossAxisEndViewPortStart,
+                subjectCrossAxisEndViewPortStart,
             subjectHorizontalAxisStartViewPortEnd:
-            subjectCrossAxisStartViewPortEnd,
+                subjectCrossAxisStartViewPortEnd,
             subjectHorizontalAxisStartViewPortStart:
-            subjectCrossAxisStartViewPortStart,
+                subjectCrossAxisStartViewPortStart,
             horizontalStartPadding:
-            widget.crossAxisStartingEdgeDeflateRatio * viewPortCrossLength,
+                widget.crossAxisStartingEdgeDeflateRatio * viewPortCrossLength,
             horizontalEndPadding:
-            widget.crossAxisEndingEdgeDeflateRatio * viewPortCrossLength,
+                widget.crossAxisEndingEdgeDeflateRatio * viewPortCrossLength,
           ),
         if (shouldDisplayMetricBars &&
             widget.childScrollDirection == Axis.horizontal)
@@ -565,27 +536,23 @@ class WidgetVisibilityCheckerState extends State<WidgetVisibilityChecker> {
             context: context,
             rotate: true,
             subjectHorizontalAxisEndViewPortEnd: subjectMainAxisEndViewPortEnd,
-            subjectHorizontalAxisEndViewPortStart:
-            subjectMainAxisEndViewPortStart,
-            subjectHorizontalAxisStartViewPortEnd:
-            subjectMainAxisStartViewPortEnd,
+            subjectHorizontalAxisEndViewPortStart: subjectMainAxisEndViewPortStart,
+            subjectHorizontalAxisStartViewPortEnd: subjectMainAxisStartViewPortEnd,
             subjectHorizontalAxisStartViewPortStart:
-            subjectMainAxisStartViewPortStart,
+                subjectMainAxisStartViewPortStart,
             horizontalStartPadding:
-            widget.mainAxisStartingEdgeDeflateRatio * viewPortMainLength,
+                widget.mainAxisStartingEdgeDeflateRatio * viewPortMainLength,
             horizontalEndPadding:
-            widget.mainAxisEndingEdgeDeflateRatio * viewPortMainLength,
+                widget.mainAxisEndingEdgeDeflateRatio * viewPortMainLength,
             subjectVerticalAxisEndViewPortEnd: subjectCrossAxisEndViewPortEnd,
-            subjectVerticalAxisEndViewPortStart:
-            subjectCrossAxisEndViewPortStart,
-            subjectVerticalAxisStartViewPortEnd:
-            subjectCrossAxisStartViewPortEnd,
+            subjectVerticalAxisEndViewPortStart: subjectCrossAxisEndViewPortStart,
+            subjectVerticalAxisStartViewPortEnd: subjectCrossAxisStartViewPortEnd,
             subjectVerticalAxisStartViewPortStart:
-            subjectCrossAxisStartViewPortStart,
+                subjectCrossAxisStartViewPortStart,
             verticalStartPadding:
-            widget.crossAxisStartingEdgeDeflateRatio * viewPortCrossLength,
+                widget.crossAxisStartingEdgeDeflateRatio * viewPortCrossLength,
             verticalEndPadding:
-            widget.crossAxisEndingEdgeDeflateRatio * viewPortCrossLength,
+                widget.crossAxisEndingEdgeDeflateRatio * viewPortCrossLength,
           ),
         Visibility(
           visible: shouldDisplayClippedArea,
@@ -596,7 +563,7 @@ class WidgetVisibilityCheckerState extends State<WidgetVisibilityChecker> {
                 endingRatio: widget.mainAxisEndingEdgeDeflateRatio,
                 axis: widget.childScrollDirection,
                 offScreenColor:
-                widget.offScreenColor ?? Colors.black.withOpacity(0.5),
+                    widget.offScreenColor ?? Colors.black.withOpacity(0.5),
               )),
         ),
         Visibility(
@@ -610,7 +577,7 @@ class WidgetVisibilityCheckerState extends State<WidgetVisibilityChecker> {
                     ? Axis.horizontal
                     : Axis.vertical,
                 offScreenColor:
-                widget.offScreenColor ?? Colors.black.withOpacity(0.5),
+                    widget.offScreenColor ?? Colors.black.withOpacity(0.5),
               )),
         ),
       ]),
@@ -626,39 +593,37 @@ class WidgetVisibilityCheckerState extends State<WidgetVisibilityChecker> {
 
 /// Computes new metrics and visibility states for each subject
 Map<VisibilityKey, Map<String, dynamic>?> computeMetricsAndVisibilityStates(
-    Map<VisibilityKey, List<Map<String, dynamic>>> scrollableListPerSubjectId,
-    double mainAxisStartingEdgeDeflateRatio,
-    double mainAxisEndingEdgeDeflateRatio,
-    double crossAxisStartingEdgeDeflateRatio,
-    double crossAxisEndingEdgeDeflateRatio,) {
+  Map<VisibilityKey, List<Map<String, dynamic>>> scrollableListPerSubjectId,
+  double mainAxisStartingEdgeDeflateRatio,
+  double mainAxisEndingEdgeDeflateRatio,
+  double crossAxisStartingEdgeDeflateRatio,
+  double crossAxisEndingEdgeDeflateRatio,
+) {
   Map<VisibilityKey, Map<String, dynamic>?> newStates = {};
 
   void processSubject(VisibilityKey subjectKey) {
     List<Map<String, dynamic>> ancestorScrollableLayerStates =
-    scrollableListPerSubjectId[subjectKey]!;
+        scrollableListPerSubjectId[subjectKey]!;
 
-    Map<String, dynamic>? primaryMapper(
-        Map<String, dynamic> currentScrollableState) {
+    Map<String, dynamic>? primaryMapper(Map<String, dynamic> currentScrollableState) {
       var index = currentScrollableState['index'];
 
       double visibleAreaLengthInPreviousStage =
-      currentScrollableState["visibleAreaLengthInPreviousStage"];
+          currentScrollableState["visibleAreaLengthInPreviousStage"];
 
-      var noVisibleAreaDetectedInPreviousStage =
-          visibleAreaLengthInPreviousStage <= 0;
+      var noVisibleAreaDetectedInPreviousStage = visibleAreaLengthInPreviousStage <= 0;
 
       if (noVisibleAreaDetectedInPreviousStage) {
         return null;
       }
 
-      var isTopMostScrollableLayer =
-          index == ancestorScrollableLayerStates.length - 1;
+      var isTopMostScrollableLayer = index == ancestorScrollableLayerStates.length - 1;
 
       double viewPortMainLengthInThisStage =
-      currentScrollableState["viewPortMainLengthInThisStage"];
+          currentScrollableState["viewPortMainLengthInThisStage"];
 
       double viewPortCrossLengthInThisStage =
-      currentScrollableState["viewPortCrossLengthInThisStage"];
+          currentScrollableState["viewPortCrossLengthInThisStage"];
 
       double mainAxisStartingEdgeDeflateOffset = isTopMostScrollableLayer
           ? mainAxisStartingEdgeDeflateRatio * viewPortMainLengthInThisStage
@@ -712,23 +677,20 @@ Map<VisibilityKey, Map<String, dynamic>?> computeMetricsAndVisibilityStates(
       if (currentScrollableState["position.axis"] == "Axis.vertical") {
         return {
           'flow': 'vertical-flow',
-          'viewPortDeflated': (mainAxisStartingEdgeDeflateOffset +
-              mainAxisEndingEdgeDeflateOffset) >
-              0.0 ||
-              (crossAxisStartingEdgeDeflateOffset +
-                  crossAxisEndingEdgeDeflateOffset) >
-                  0.0,
+          'viewPortDeflated': (mainAxisStartingEdgeDeflateOffset + mainAxisEndingEdgeDeflateOffset) >
+                  0.0 ||
+              (crossAxisStartingEdgeDeflateOffset + crossAxisEndingEdgeDeflateOffset) > 0.0,
           'index': index,
 
           /// main axis
           'subjectMainAxisStartViewPortEnd':
-          subjectTopViewPortBottom - mainAxisEndingEdgeDeflateOffset,
+              subjectTopViewPortBottom - mainAxisEndingEdgeDeflateOffset,
           'subjectMainAxisStartViewPortStart':
-          subjectTopViewPortTop - mainAxisStartingEdgeDeflateOffset,
+              subjectTopViewPortTop - mainAxisStartingEdgeDeflateOffset,
           'subjectMainAxisEndViewPortStart':
-          subjectBottomViewPortTop - mainAxisStartingEdgeDeflateOffset,
+              subjectBottomViewPortTop - mainAxisStartingEdgeDeflateOffset,
           'subjectMainAxisEndViewPortEnd':
-          subjectBottomViewPortBottom - mainAxisEndingEdgeDeflateOffset,
+              subjectBottomViewPortBottom - mainAxisEndingEdgeDeflateOffset,
           'viewPortMainLength': currentScrollableState["size.height"],
           'viewPortMainLengthDeflated': currentScrollableState["size.height"] -
               mainAxisEndingEdgeDeflateOffset -
@@ -736,17 +698,17 @@ Map<VisibilityKey, Map<String, dynamic>?> computeMetricsAndVisibilityStates(
 
           /// cross axis
           'subjectCrossAxisStartViewPortEnd':
-          (isLtr ? subjectLeftViewPortRight : subjectRightViewPortLeft) -
-              crossAxisEndingEdgeDeflateOffset,
+              (isLtr ? subjectLeftViewPortRight : subjectRightViewPortLeft) -
+                  crossAxisEndingEdgeDeflateOffset,
           'subjectCrossAxisStartViewPortStart':
-          (isLtr ? subjectLeftViewPortLeft : subjectRightViewPortRight) -
-              crossAxisStartingEdgeDeflateOffset,
+              (isLtr ? subjectLeftViewPortLeft : subjectRightViewPortRight) -
+                  crossAxisStartingEdgeDeflateOffset,
           'subjectCrossAxisEndViewPortStart':
-          (isLtr ? subjectRightViewPortLeft : subjectLeftViewPortRight) -
-              crossAxisStartingEdgeDeflateOffset,
+              (isLtr ? subjectRightViewPortLeft : subjectLeftViewPortRight) -
+                  crossAxisStartingEdgeDeflateOffset,
           'subjectCrossAxisEndViewPortEnd':
-          (isLtr ? subjectRightViewPortRight : subjectLeftViewPortLeft) -
-              crossAxisEndingEdgeDeflateOffset,
+              (isLtr ? subjectRightViewPortRight : subjectLeftViewPortLeft) -
+                  crossAxisEndingEdgeDeflateOffset,
           'viewPortCrossLength': currentScrollableState["size.width"],
           'viewPortCrossLengthDeflated': currentScrollableState["size.width"] -
               crossAxisEndingEdgeDeflateOffset -
@@ -755,27 +717,24 @@ Map<VisibilityKey, Map<String, dynamic>?> computeMetricsAndVisibilityStates(
       } else {
         return {
           'flow': 'horizontal-flow',
-          'viewPortDeflated': (mainAxisStartingEdgeDeflateOffset +
-              mainAxisEndingEdgeDeflateOffset) >
-              0.0 ||
-              (crossAxisStartingEdgeDeflateOffset +
-                  crossAxisEndingEdgeDeflateOffset) >
-                  0.0,
+          'viewPortDeflated': (mainAxisStartingEdgeDeflateOffset + mainAxisEndingEdgeDeflateOffset) >
+                  0.0 ||
+              (crossAxisStartingEdgeDeflateOffset + crossAxisEndingEdgeDeflateOffset) > 0.0,
           'index': index,
 
           /// main axis
           'subjectMainAxisStartViewPortEnd':
-          (isLtr ? subjectLeftViewPortRight : subjectRightViewPortLeft) -
-              mainAxisEndingEdgeDeflateOffset,
+              (isLtr ? subjectLeftViewPortRight : subjectRightViewPortLeft) -
+                  mainAxisEndingEdgeDeflateOffset,
           'subjectMainAxisStartViewPortStart':
-          (isLtr ? subjectLeftViewPortLeft : subjectRightViewPortRight) -
-              mainAxisStartingEdgeDeflateOffset,
+              (isLtr ? subjectLeftViewPortLeft : subjectRightViewPortRight) -
+                  mainAxisStartingEdgeDeflateOffset,
           'subjectMainAxisEndViewPortStart':
-          (isLtr ? subjectRightViewPortLeft : subjectLeftViewPortRight) -
-              mainAxisStartingEdgeDeflateOffset,
+              (isLtr ? subjectRightViewPortLeft : subjectLeftViewPortRight) -
+                  mainAxisStartingEdgeDeflateOffset,
           'subjectMainAxisEndViewPortEnd':
-          (isLtr ? subjectRightViewPortRight : subjectLeftViewPortLeft) -
-              mainAxisEndingEdgeDeflateOffset,
+              (isLtr ? subjectRightViewPortRight : subjectLeftViewPortLeft) -
+                  mainAxisEndingEdgeDeflateOffset,
           'viewPortMainLength': currentScrollableState["size.width"],
           'viewPortMainLengthDeflated': currentScrollableState["size.width"] -
               mainAxisEndingEdgeDeflateOffset -
@@ -783,13 +742,13 @@ Map<VisibilityKey, Map<String, dynamic>?> computeMetricsAndVisibilityStates(
 
           /// cross axis
           'subjectCrossAxisStartViewPortEnd':
-          subjectTopViewPortBottom - crossAxisEndingEdgeDeflateOffset,
+              subjectTopViewPortBottom - crossAxisEndingEdgeDeflateOffset,
           'subjectCrossAxisStartViewPortStart':
-          subjectTopViewPortTop - crossAxisStartingEdgeDeflateOffset,
+              subjectTopViewPortTop - crossAxisStartingEdgeDeflateOffset,
           'subjectCrossAxisEndViewPortStart':
-          subjectBottomViewPortTop - crossAxisStartingEdgeDeflateOffset,
+              subjectBottomViewPortTop - crossAxisStartingEdgeDeflateOffset,
           'subjectCrossAxisEndViewPortEnd':
-          subjectBottomViewPortBottom - crossAxisEndingEdgeDeflateOffset,
+              subjectBottomViewPortBottom - crossAxisEndingEdgeDeflateOffset,
           'viewPortCrossLength': currentScrollableState["size.height"],
           'viewPortCrossLengthDeflated': currentScrollableState["size.height"] -
               crossAxisEndingEdgeDeflateOffset -
@@ -804,63 +763,39 @@ Map<VisibilityKey, Map<String, dynamic>?> computeMetricsAndVisibilityStates(
 
       ///main
       String mainPosition = '';
-      double subjectMainAxisStartViewPortEnd =
-      it['subjectMainAxisStartViewPortEnd']!;
-      double subjectMainAxisStartViewPortStart =
-      it['subjectMainAxisStartViewPortStart']!;
-      double subjectMainAxisEndViewPortStart =
-      it['subjectMainAxisEndViewPortStart']!;
-      double subjectMainAxisEndViewPortEnd =
-      it['subjectMainAxisEndViewPortEnd']!;
+      double subjectMainAxisStartViewPortEnd = it['subjectMainAxisStartViewPortEnd']!;
+      double subjectMainAxisStartViewPortStart = it['subjectMainAxisStartViewPortStart']!;
+      double subjectMainAxisEndViewPortStart = it['subjectMainAxisEndViewPortStart']!;
+      double subjectMainAxisEndViewPortEnd = it['subjectMainAxisEndViewPortEnd']!;
       double viewPortMainLength = it['viewPortMainLength']!;
 
-      if (subjectMainAxisStartViewPortStart >= 0 &&
-          subjectMainAxisEndViewPortEnd >= 0) {
+      if (subjectMainAxisStartViewPortStart >= 0 && subjectMainAxisEndViewPortEnd >= 0) {
         mainPosition = 'within-vp';
-      } else if (subjectMainAxisStartViewPortStart < 0 &&
-          subjectMainAxisEndViewPortEnd < 0) {
+      } else if (subjectMainAxisStartViewPortStart < 0 && subjectMainAxisEndViewPortEnd < 0) {
         mainPosition = 'across-vp';
-      } else if (subjectMainAxisStartViewPortStart >= 0 &&
-          subjectMainAxisEndViewPortEnd < 0) {
-        mainPosition = subjectMainAxisStartViewPortEnd > 0
-            ? 'touched-vp-end'
-            : 'outside-vp-end';
-      } else if (subjectMainAxisStartViewPortStart < 0 &&
-          subjectMainAxisEndViewPortEnd >= 0) {
-        mainPosition = subjectMainAxisEndViewPortStart > 0
-            ? 'touched-vp-start'
-            : 'outside-vp-start';
+      } else if (subjectMainAxisStartViewPortStart >= 0 && subjectMainAxisEndViewPortEnd < 0) {
+        mainPosition = subjectMainAxisStartViewPortEnd > 0 ? 'touched-vp-end' : 'outside-vp-end';
+      } else if (subjectMainAxisStartViewPortStart < 0 && subjectMainAxisEndViewPortEnd >= 0) {
+        mainPosition = subjectMainAxisEndViewPortStart > 0 ? 'touched-vp-start' : 'outside-vp-start';
       } else {
         throw Exception("Invalid mainPosition State.");
       }
 
       ///cross
       String crossPosition = '';
-      double subjectCrossAxisStartViewPortEnd =
-      it['subjectCrossAxisStartViewPortEnd']!;
-      double subjectCrossAxisStartViewPortStart =
-      it['subjectCrossAxisStartViewPortStart']!;
-      double subjectCrossAxisEndViewPortStart =
-      it['subjectCrossAxisEndViewPortStart']!;
-      double subjectCrossAxisEndViewPortEnd =
-      it['subjectCrossAxisEndViewPortEnd']!;
+      double subjectCrossAxisStartViewPortEnd = it['subjectCrossAxisStartViewPortEnd']!;
+      double subjectCrossAxisStartViewPortStart = it['subjectCrossAxisStartViewPortStart']!;
+      double subjectCrossAxisEndViewPortStart = it['subjectCrossAxisEndViewPortStart']!;
+      double subjectCrossAxisEndViewPortEnd = it['subjectCrossAxisEndViewPortEnd']!;
       double viewPortCrossLength = it['viewPortCrossLength']!;
-      if (subjectCrossAxisStartViewPortStart >= 0 &&
-          subjectCrossAxisEndViewPortEnd >= 0) {
+      if (subjectCrossAxisStartViewPortStart >= 0 && subjectCrossAxisEndViewPortEnd >= 0) {
         crossPosition = 'within-vp';
-      } else if (subjectCrossAxisStartViewPortStart < 0 &&
-          subjectCrossAxisEndViewPortEnd < 0) {
+      } else if (subjectCrossAxisStartViewPortStart < 0 && subjectCrossAxisEndViewPortEnd < 0) {
         crossPosition = 'across-vp';
-      } else if (subjectCrossAxisStartViewPortStart >= 0 &&
-          subjectCrossAxisEndViewPortEnd < 0) {
-        crossPosition = subjectCrossAxisStartViewPortEnd > 0
-            ? 'touched-vp-end'
-            : 'outside-vp-end';
-      } else if (subjectCrossAxisStartViewPortStart < 0 &&
-          subjectCrossAxisEndViewPortEnd >= 0) {
-        crossPosition = subjectCrossAxisEndViewPortStart > 0
-            ? 'touched-vp-start'
-            : 'outside-vp-start';
+      } else if (subjectCrossAxisStartViewPortStart >= 0 && subjectCrossAxisEndViewPortEnd < 0) {
+        crossPosition = subjectCrossAxisStartViewPortEnd > 0 ? 'touched-vp-end' : 'outside-vp-end';
+      } else if (subjectCrossAxisStartViewPortStart < 0 && subjectCrossAxisEndViewPortEnd >= 0) {
+        crossPosition = subjectCrossAxisEndViewPortStart > 0 ? 'touched-vp-start' : 'outside-vp-start';
       } else {
         throw Exception("Invalid crossPosition State.");
       }
@@ -871,8 +806,7 @@ Map<VisibilityKey, Map<String, dynamic>?> computeMetricsAndVisibilityStates(
       return {
         'index': index,
         'flow': flow,
-        'offScreen': mainPosition.contains('outside') ||
-            crossPosition.contains('outside'),
+        'offScreen': mainPosition.contains('outside') || crossPosition.contains('outside'),
         'topMostLayer': index == ancestorScrollableLayerStates.length - 1,
         'viewPortDeflated': viewPortDeflated,
 
@@ -887,16 +821,14 @@ Map<VisibilityKey, Map<String, dynamic>?> computeMetricsAndVisibilityStates(
         ///cross
         'crossPosition': crossPosition,
         'subjectCrossAxisStartViewPortEnd': subjectCrossAxisStartViewPortEnd,
-        'subjectCrossAxisStartViewPortStart':
-        subjectCrossAxisStartViewPortStart,
+        'subjectCrossAxisStartViewPortStart': subjectCrossAxisStartViewPortStart,
         'subjectCrossAxisEndViewPortStart': subjectCrossAxisEndViewPortStart,
         'subjectCrossAxisEndViewPortEnd': subjectCrossAxisEndViewPortEnd,
         'viewPortCrossLength': viewPortCrossLength,
       };
     }
 
-    List<Map<String, dynamic>> visibilityStateLayers =
-    ancestorScrollableLayerStates
+    List<Map<String, dynamic>> visibilityStateLayers = ancestorScrollableLayerStates
         .map(primaryMapper)
         .where((it) => it != null)
         .map(secondaryMapper)
@@ -907,14 +839,12 @@ Map<VisibilityKey, Map<String, dynamic>?> computeMetricsAndVisibilityStates(
     newStates[subjectKey] = {
       'depth': ancestorScrollableLayerStates.length,
       'head': visibilityStateLayers.isNotEmpty &&
-          visibilityStateLayers.length ==
-              ancestorScrollableLayerStates.length
+              visibilityStateLayers.length == ancestorScrollableLayerStates.length
           ? visibilityStateLayers.last
           : null,
       'layers': visibilityStateLayers,
       'summary': visibilityStateLayers
-          .map((it) =>
-      '${it['mainPosition'] as String}/${it['crossPosition'] as String}:${it['flow'] as String}')
+          .map((it) => '${it['mainPosition'] as String}/${it['crossPosition'] as String}:${it['flow'] as String}')
           .join("|")
     };
   }
@@ -943,45 +873,45 @@ class DebugOverlay extends StatelessWidget {
     if (startingRatio + endingRatio == 0.0) return const SizedBox.shrink();
     return (axis == Axis.vertical)
         ? Column(
-      children: <Widget>[
-        Expanded(
-          flex: (startingRatio * 100).toInt(),
-          child: Container(
-            color: offScreenColor,
-          ),
-        ),
-        Flexible(
-          flex: ((1 - startingRatio - endingRatio) * 100).toInt(),
-          child: Container(),
-        ),
-        Expanded(
-          flex: (endingRatio * 100).toInt(),
-          child: Container(
-            color: offScreenColor,
-          ),
-        ),
-      ],
-    )
+            children: <Widget>[
+              Expanded(
+                flex: (startingRatio * 100).toInt(),
+                child: Container(
+                  color: offScreenColor,
+                ),
+              ),
+              Flexible(
+                flex: ((1 - startingRatio - endingRatio) * 100).toInt(),
+                child: Container(),
+              ),
+              Expanded(
+                flex: (endingRatio * 100).toInt(),
+                child: Container(
+                  color: offScreenColor,
+                ),
+              ),
+            ],
+          )
         : Row(
-      children: <Widget>[
-        Expanded(
-          flex: (startingRatio * 100).toInt(),
-          child: Container(
-            color: offScreenColor,
-          ),
-        ),
-        Flexible(
-          flex: ((1 - startingRatio - endingRatio) * 100).toInt(),
-          child: Container(),
-        ),
-        Expanded(
-          flex: (endingRatio * 100).toInt(),
-          child: Container(
-            color: offScreenColor,
-          ),
-        ),
-      ],
-    );
+            children: <Widget>[
+              Expanded(
+                flex: (startingRatio * 100).toInt(),
+                child: Container(
+                  color: offScreenColor,
+                ),
+              ),
+              Flexible(
+                flex: ((1 - startingRatio - endingRatio) * 100).toInt(),
+                child: Container(),
+              ),
+              Expanded(
+                flex: (endingRatio * 100).toInt(),
+                child: Container(
+                  color: offScreenColor,
+                ),
+              ),
+            ],
+          );
   }
 }
 
@@ -1019,20 +949,20 @@ abstract mixin class VisibilityChangeHandler {
 
   String mainPositionByKey(int id) {
     return currentVisibilityStates[getKeyById(id)]?["head"]?["mainPosition"]
-    as String? ??
+            as String? ??
         "";
   }
 
   String crossPositionByKey(int id) {
     return currentVisibilityStates[getKeyById(id)]?["head"]?["crossPosition"]
-    as String? ??
+            as String? ??
         "";
   }
 
   String mainPositionByKeyAt(int id, int index) {
     if (currentVisibilityStates[getKeyById(id)]?["layers"] == null) return '';
     var layers = currentVisibilityStates[getKeyById(id)]?["layers"]
-    as List<Map<String, dynamic>>;
+        as List<Map<String, dynamic>>;
     if (layers.length <= index) return '';
     var current = layers[index];
     return current["mainPosition"] as String? ?? "";
@@ -1041,7 +971,7 @@ abstract mixin class VisibilityChangeHandler {
   String crossPositionByKeyAt(int id, int index) {
     if (currentVisibilityStates[getKeyById(id)]?["layers"] == null) return '';
     var layers = currentVisibilityStates[getKeyById(id)]?["layers"]
-    as List<Map<String, dynamic>>;
+        as List<Map<String, dynamic>>;
     if (layers.length <= index) return '';
     var current = layers[index];
     return current["crossPosition"] as String? ?? "";
@@ -1088,7 +1018,7 @@ abstract mixin class VisibilityChangeHandler {
     currentVisibilityStates.forEach((key, value) {
       if (currentVisibilityStates.keys.contains(key)) {
         currentVisibilityStates[key] =
-        newStates.containsKey(key) ? newStates[key] : null;
+            newStates.containsKey(key) ? newStates[key] : null;
       }
     });
 
@@ -1097,8 +1027,8 @@ abstract mixin class VisibilityChangeHandler {
 
     int currentVisibilityHash = newStates.keys
         .map((key) {
-      return '${key.id}/${(newStates[key]?["summary"] ?? "")}';
-    })
+          return '${key.id}/${(newStates[key]?["summary"] ?? "")}';
+        })
         .join('#')
         .hashCode;
 
@@ -1204,8 +1134,7 @@ List<Widget> createBars({
   const defaultCrossLength = 20.0;
   const defaultShiftOffset = 22.0;
   const animate = 300;
-  verticalStartFull(String orientation) =>
-      AnimatedPositionedDirectional(
+  verticalStartFull(String orientation) => AnimatedPositionedDirectional(
         top: 0.0 + verticalStartPadding,
         start: subjectHorizontalAxisStartViewPortStart + horizontalStartPadding,
         width: defaultCrossLength,
@@ -1216,15 +1145,12 @@ List<Widget> createBars({
           child: Container(
             alignment: Alignment.topCenter,
             color: Colors.black.withOpacity(0.5),
-            child: buildInnerText(
-                1,
-                'subject${orientation}AxisEndViewPortStart',
+            child: buildInnerText(1, 'subject${orientation}AxisEndViewPortStart',
                 subjectVerticalAxisEndViewPortStart),
           ),
         ),
       );
-  verticalStartHalf(String orientation) =>
-      AnimatedPositionedDirectional(
+  verticalStartHalf(String orientation) => AnimatedPositionedDirectional(
         top: 0.0 + verticalStartPadding,
         start: subjectHorizontalAxisStartViewPortStart +
             defaultShiftOffset +
@@ -1244,8 +1170,7 @@ List<Widget> createBars({
           ),
         ),
       );
-  verticalEndFull(String orientation) =>
-      AnimatedPositionedDirectional(
+  verticalEndFull(String orientation) => AnimatedPositionedDirectional(
         bottom: 0.0 + verticalEndPadding,
         end: subjectHorizontalAxisEndViewPortEnd + horizontalEndPadding,
         width: defaultCrossLength,
@@ -1263,8 +1188,7 @@ List<Widget> createBars({
           ),
         ),
       );
-  verticalEndHalf(String orientation) =>
-      AnimatedPositionedDirectional(
+  verticalEndHalf(String orientation) => AnimatedPositionedDirectional(
         bottom: 0.0 + verticalEndPadding,
         end: subjectHorizontalAxisEndViewPortEnd +
             defaultShiftOffset +
@@ -1283,8 +1207,7 @@ List<Widget> createBars({
         ),
       );
 
-  horizontalStartFull(String orientation) =>
-      AnimatedPositionedDirectional(
+  horizontalStartFull(String orientation) => AnimatedPositionedDirectional(
         start: 0.0 + horizontalStartPadding,
         top: subjectVerticalAxisStartViewPortStart + verticalStartPadding,
         height: defaultCrossLength,
@@ -1295,15 +1218,12 @@ List<Widget> createBars({
           child: Container(
             color: Colors.indigo.withOpacity(0.7),
             alignment: AlignmentDirectional.centerStart,
-            child: buildInnerText(
-                0,
-                'subject${orientation}AxisEndViewPortStart',
+            child: buildInnerText(0, 'subject${orientation}AxisEndViewPortStart',
                 subjectHorizontalAxisEndViewPortStart),
           ),
         ),
       );
-  horizontalStartHalf(String orientation) =>
-      AnimatedPositionedDirectional(
+  horizontalStartHalf(String orientation) => AnimatedPositionedDirectional(
         start: 0.0 + horizontalStartPadding,
         top: subjectVerticalAxisStartViewPortStart +
             defaultShiftOffset +
@@ -1323,8 +1243,7 @@ List<Widget> createBars({
           ),
         ),
       );
-  horizontalEndFull(String orientation) =>
-      AnimatedPositionedDirectional(
+  horizontalEndFull(String orientation) => AnimatedPositionedDirectional(
         end: 0.0 + horizontalEndPadding,
         bottom: subjectVerticalAxisEndViewPortEnd + verticalEndPadding,
         height: defaultCrossLength,
@@ -1342,8 +1261,7 @@ List<Widget> createBars({
           ),
         ),
       );
-  horizontalEndHalf(String orientation) =>
-      AnimatedPositionedDirectional(
+  horizontalEndHalf(String orientation) => AnimatedPositionedDirectional(
         end: 0.0 + horizontalEndPadding,
         bottom: subjectVerticalAxisEndViewPortEnd +
             defaultShiftOffset +
@@ -1376,9 +1294,7 @@ List<Widget> createBars({
 
 Widget buildInnerText(int rotate, String tooltipMessage, double metric) {
   return Container(
-    color: rotate == 1
-        ? Colors.black.withOpacity(0.5)
-        : Colors.indigo.withOpacity(1),
+    color: rotate == 1 ? Colors.black.withOpacity(0.5) : Colors.indigo.withOpacity(1),
     padding: const EdgeInsetsDirectional.all(3.0),
     child: RotatedBox(
       quarterTurns: rotate,
@@ -1391,3 +1307,4 @@ Widget buildInnerText(int rotate, String tooltipMessage, double metric) {
     ),
   );
 }
+

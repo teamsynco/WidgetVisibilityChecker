@@ -25,18 +25,21 @@ class Debounce {
   /// [isLeadingEdge] is deprecated and may not have the desired flexibility.
   /// It is recommended to use the [type] parameter instead.
   void debounce(
-      Duration duration,
-      Function() onDebounce, {
-        @Deprecated("Please use the 'type' parameter instead.") bool isLeadingEdge = false,
-        BehaviorType type = BehaviorType.trailingEdge,
-      }) {
-    if (type == BehaviorType.leadingEdge || type == BehaviorType.leadingAndTrailing) {
+    Duration duration,
+    Function() onDebounce, {
+    @Deprecated("Please use the 'type' parameter instead.")
+    bool isLeadingEdge = false,
+    BehaviorType type = BehaviorType.trailingEdge,
+  }) {
+    if (type == BehaviorType.leadingEdge ||
+        type == BehaviorType.leadingAndTrailing) {
       onDebounce();
     }
 
     _debounceTimer?.cancel();
     _debounceTimer = Timer(duration, () {
-      if (type == BehaviorType.trailingEdge || type == BehaviorType.leadingAndTrailing) {
+      if (type == BehaviorType.trailingEdge ||
+          type == BehaviorType.leadingAndTrailing) {
         onDebounce();
       }
     });
@@ -54,14 +57,15 @@ class Debounce {
   /// [throttle] if no previous call is active, otherwise, it will be delayed
   /// until the next eligible time slot after the [duration].
   void throttle(
-      Duration duration,
-      Function() onThrottle, {
-        BehaviorType type = BehaviorType.leadingEdge,
-      }) {
+    Duration duration,
+    Function() onThrottle, {
+    BehaviorType type = BehaviorType.leadingEdge,
+  }) {
     if (_throttleTimer == null) {
       _throttleTimer = Timer(duration, () {
         _throttleTimer = null;
-        if (type == BehaviorType.trailingEdge || type == BehaviorType.leadingAndTrailing) {
+        if (type == BehaviorType.trailingEdge ||
+            type == BehaviorType.leadingAndTrailing) {
           onThrottle();
         }
       });
@@ -112,3 +116,4 @@ enum BehaviorType {
   /// specified duration has passed without any new calls.
   leadingAndTrailing,
 }
+

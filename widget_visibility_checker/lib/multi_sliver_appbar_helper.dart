@@ -26,15 +26,15 @@ abstract mixin class MultiSliverAppBarHelper {
   int minVisibleZoneIndex = 0;
   int previousZoneIndex = -1;
   late List<bool> pinnedStates =
-  List<bool>.generate(numberOfZones, (it) => true);
+      List<bool>.generate(numberOfZones, (it) => true);
   int lastFwdAnimTimestamp = 0;
   int lastBwdAnimTimestamp = 0;
   bool animatingPhase = false;
 
   //  controllers...
   late final fadeAnimationControllers =
-  List<MapEntry<AnimationController, Animation<double>>>.generate(
-      numberOfZones, (index) {
+      List<MapEntry<AnimationController, Animation<double>>>.generate(
+          numberOfZones, (index) {
     AnimationController ctrl = AnimationController(
       vsync: self,
     );
@@ -61,18 +61,15 @@ abstract mixin class MultiSliverAppBarHelper {
   bool exitLineIsScrolledOutOfViewPortTopEdge(int index) =>
       getExitLinePositionByIndex(index) == 'outside-vp-start';
 
-  int get currentMilliseconds =>
-      DateTime
-          .now()
-          .millisecondsSinceEpoch;
+  int get currentMilliseconds => DateTime.now().millisecondsSinceEpoch;
 
   bool isForwardAnimationAllowedAtThisTime() =>
       currentMilliseconds - lastBwdAnimTimestamp >
-          animatedScrollBackwardDuration + animationRefusePeriod;
+      animatedScrollBackwardDuration + animationRefusePeriod;
 
   bool isBackwardAnimationAllowedAtThisTime() =>
       currentMilliseconds - lastFwdAnimTimestamp >
-          animatedScrollForwardDuration + animationRefusePeriod;
+      animatedScrollForwardDuration + animationRefusePeriod;
 
 //initializer
   void initMultiSliverAppBarHelper({
@@ -169,7 +166,7 @@ abstract mixin class MultiSliverAppBarHelper {
           fadeAnimationControllers[i].key.animateTo(1.0,
               duration: Duration(
                   milliseconds:
-                  (animatedScrollBackwardDuration.toDouble() ~/ 1.5)),
+                      (animatedScrollBackwardDuration.toDouble() ~/ 1.5)),
               curve: Curves.easeIn);
         }
       }
@@ -177,8 +174,8 @@ abstract mixin class MultiSliverAppBarHelper {
         if (fadeAnimationControllers[i].value.value == 1.0) {
           fadeAnimationControllers[i].key.animateTo(0.0,
               duration: Duration(
-                  milliseconds: animatedScrollForwardDuration.toDouble() ~/
-                      1.5),
+                  milliseconds:
+                      animatedScrollForwardDuration.toDouble() ~/ 1.5),
               curve: Curves.easeIn);
         }
       }
@@ -203,7 +200,6 @@ abstract mixin class MultiSliverAppBarHelper {
           duration: Duration(milliseconds: animatedScrollForwardDuration),
           curve: Curves.easeIn);
     }
-
 
     try {
       if /*Enter*/ (!forwardMoveIsActive) {
@@ -232,22 +228,19 @@ abstract mixin class MultiSliverAppBarHelper {
         updatePinnedAndFloating();
         dirty = true;
         animateEnter();
-
       } else
         /*Out-Scroll Viewport*/ {
         lastFwdAnimTimestamp = currentMilliseconds;
         animateOut();
-        await breakIntoNextEventLoop(animatedScrollForwardDuration+500);
+        await breakIntoNextEventLoop(animatedScrollForwardDuration + 500);
         updatePinnedAndFloating();
         dirty = true;
       }
-    }
-    catch (e, s) {
+    } catch (e, s) {
       debugPrint('An error occurred during applyTransitionState phase!');
       debugPrint('exception: $e');
       debugPrint('stacktrace: $s');
-    }
-    finally {
+    } finally {
       animatingPhase = false;
       if (dirty) {
         dirty = false;
@@ -257,10 +250,12 @@ abstract mixin class MultiSliverAppBarHelper {
   }
 
   //builders...
-  SliverToBoxAdapter buildEnterAndExitLinesForZone({required Key exitIndexKey,
+  SliverToBoxAdapter buildEnterAndExitLinesForZone({
+    required Key exitIndexKey,
     required Key enterIndexKey,
     required double exitOffset,
-    required double enterOffset}) =>
+    required double enterOffset,
+  }) =>
       SliverToBoxAdapter(
         child: SizedBox(
           height: 1.0,
@@ -272,8 +267,7 @@ abstract mixin class MultiSliverAppBarHelper {
                   key: exitIndexKey,
                   height: 1,
                   color: Colors.red,
-                )
-                  ..watchVisibility(self),
+                )..watchVisibility(self),
               ),
               Positioned(
                 top: enterOffset,
@@ -281,11 +275,11 @@ abstract mixin class MultiSliverAppBarHelper {
                   key: enterIndexKey,
                   height: 1,
                   color: Colors.black,
-                )
-                  ..watchVisibility(self),
+                )..watchVisibility(self),
               ),
             ],
           ),
         ),
       );
 }
+
